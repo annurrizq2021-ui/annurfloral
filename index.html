@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Annur Florals - Sistem Pengurusan</title>
+    
+    <!-- PWA Config -->
+    <meta name="theme-color" content="#db2777">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="https://i.postimg.cc/y8CfPCfJ/image.png">
+    <link rel="manifest" id="manifest-link">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: {
+                flora: { 50: '#fdf2f8', 100: '#fce7f3', 200: '#fbcfe8', 300: '#f9a8d4', 400: '#f472b6', 500: '#ec4899', 600: '#db2777', 700: '#be185d', 800: '#9d174d' },
+                leaf: { 50: '#f0fdf4', 100: '#dcfce7', 200: '#bbf7d0', 300: '#86efac', 400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 700: '#15803d', 800: '#166534' }
+            }, fontFamily: { sans: ['Inter', 'sans-serif'] } } }
+        }
+    </script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Untuk muat turun PDF (Transaksi) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .modal-active { opacity: 1 !important; transform: scale(1) !important; pointer-events: auto !important; }
+        .overlay-active { opacity: 1 !important; pointer-events: auto !important; }
+        .spinner { border: 3px solid rgba(219, 39, 119, 0.3); border-radius: 50%; border-top-color: #db2777; width: 40px; height: 40px; animation: spin 1s ease-in-out infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="text-gray-800 h-screen flex overflow-hidden selection:bg-flora-200">
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-white/90 backdrop-blur-sm z-[999] flex flex-col items-center justify-center hidden">
+        <div class="spinner mb-4"></div>
+        <p class="text-flora-700 font-medium animate-pulse" id="loading-text">Menyegerak data...</p>
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-white border-r border-gray-100 flex flex-col z-20 hidden md:flex">
+        <div class="h-16 flex items-center px-6 border-b bg-flora-50/50">
+            <img src="https://i.postimg.cc/y8CfPCfJ/image.png" alt="Logo" class="w-8 h-8 mr-3 object-contain rounded-full shadow-sm">
+            <h1 class="text-xl font-bold text-flora-800">Annur Florals</h1>
+        </div>
+        <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+            <button onclick="switchView('dashboard')" id="nav-dashboard" class="w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-colors"><i class="fa-solid fa-chart-pie w-6 text-center mr-2"></i> Dashboard</button>
+            <button onclick="switchView('inventory')" id="nav-inventory" class="w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-colors"><i class="fa-solid fa-boxes-stacked w-6 text-center mr-2"></i> Stok & Bunga</button>
+            <button onclick="switchView('resellers')" id="nav-resellers" class="w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-colors"><i class="fa-solid fa-store w-6 text-center mr-2"></i> Pengedar</button>
+            <button onclick="switchView('transactions')" id="nav-transactions" class="w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-colors"><i class="fa-solid fa-clock-rotate-left w-6 text-center mr-2"></i> Rekod Transaksi</button>
+        </nav>
+    </aside>
+
+    <!-- Mobile Nav -->
+    <div class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex justify-around p-2 z-20">
+        <button onclick="switchView('dashboard')" class="flex flex-col items-center p-2 text-gray-500 hover:text-flora-600"><i class="fa-solid fa-chart-pie text-lg mb-1"></i><span class="text-[10px] font-medium">Utama</span></button>
+        <button onclick="switchView('inventory')" class="flex flex-col items-center p-2 text-gray-500 hover:text-flora-600"><i class="fa-solid fa-boxes-stacked text-lg mb-1"></i><span class="text-[10px] font-medium">Stok</span></button>
+        <button onclick="switchView('resellers')" class="flex flex-col items-center p-2 text-gray-500 hover:text-flora-600"><i class="fa-solid fa-store text-lg mb-1"></i><span class="text-[10px] font-medium">Pengedar</span></button>
+        <button onclick="switchView('transactions')" class="flex flex-col items-center p-2 text-gray-500 hover:text-flora-600"><i class="fa-solid fa-clock-rotate-left text-lg mb-1"></i><span class="text-[10px] font-medium">Rekod</span></button>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full bg-gray-50/50 relative overflow-y-auto pb-20 md:pb-0">
+        <div class="md:hidden bg-white h-14 flex items-center px-4 border-b border-gray-100 sticky top-0 z-10 shadow-sm">
+            <img src="https://i.postimg.cc/y8CfPCfJ/image.png" alt="Logo" class="w-7 h-7 mr-2 object-contain rounded-full shadow-sm">
+            <h1 class="text-lg font-bold text-flora-800">Annur Florals</h1>
+        </div>
+        
+        <div class="p-4 md:p-8 max-w-7xl mx-auto w-full flex-1">
+            
+            <!-- Dashboard -->
+            <div id="view-dashboard" class="space-y-6 hidden">
+                <h2 class="text-2xl font-bold text-gray-800">Dashboard Utama</h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100"><div class="text-gray-500 text-sm mb-2"><i class="fa-solid fa-box text-flora-400"></i> Stok HQ</div><div class="text-2xl font-bold" id="kpi-hq">0</div></div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100"><div class="text-gray-500 text-sm mb-2"><i class="fa-solid fa-truck-fast text-orange-400"></i> Stok Pengedar</div><div class="text-2xl font-bold" id="kpi-reseller">0</div></div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100"><div class="text-gray-500 text-sm mb-2"><i class="fa-solid fa-check-to-slot text-leaf-500"></i> Unit Terjual</div><div class="text-2xl font-bold" id="kpi-sold">0</div></div>
+                    <div class="bg-flora-600 p-4 rounded-2xl shadow-sm border border-flora-500 text-white"><div class="text-flora-100 text-sm mb-2"><i class="fa-solid fa-sack-dollar"></i> Untung Bersih (RM)</div><div class="text-2xl font-bold" id="kpi-profit">0.00</div></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                        <h3 class="text-sm font-bold text-gray-700 mb-4 uppercase tracking-wide">Trend Jualan (7 Hari Terakhir)</h3>
+                        <div class="h-64 relative"><canvas id="salesChart"></canvas></div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                        <h3 class="text-sm font-bold text-gray-700 mb-4 uppercase tracking-wide">Unit Terjual Mengikut Bunga</h3>
+                        <div class="h-64 relative"><canvas id="pieChart"></canvas></div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 md:col-span-2">
+                        <h3 class="text-sm font-bold text-gray-700 mb-4 uppercase tracking-wide">Analisis Kewangan (Jualan vs Kos vs Untung)</h3>
+                        <div class="h-64 relative"><canvas id="financeChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Inventory -->
+            <div id="view-inventory" class="space-y-6 hidden">
+                <div class="flex flex-col md:flex-row justify-between md:items-end gap-4">
+                    <div><h2 class="text-2xl font-bold">Stok & Senarai Bunga</h2></div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="openProductModal()" class="px-4 py-2 bg-purple-100 text-purple-700 font-medium rounded-xl text-sm"><i class="fa-solid fa-camera mr-1"></i> Tambah Bunga</button>
+                        <button onclick="openActionModal('modal-restock')" class="px-4 py-2 bg-flora-100 text-flora-700 font-medium rounded-xl text-sm"><i class="fa-solid fa-plus mr-1"></i> HQ Masuk Stok</button>
+                        <button onclick="openActionModal('modal-transfer')" class="px-4 py-2 bg-orange-500 text-white font-medium rounded-xl text-sm shadow-sm"><i class="fa-solid fa-cart-flatbed mr-1"></i> Bakul Hantar</button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border overflow-hidden"><div class="overflow-x-auto">
+                    <table class="w-full text-left min-w-[700px]">
+                        <thead class="bg-gray-50 text-gray-500 text-xs uppercase"><th class="p-4 border-b">Produk</th><th class="p-4 border-b text-center">Stok HQ / Kedai</th><th class="p-4 border-b text-right">Kewangan</th><th class="p-4 border-b text-center">Tindakan</th></thead>
+                        <tbody id="table-inventory" class="text-sm divide-y divide-gray-50"></tbody>
+                    </table>
+                </div></div>
+            </div>
+
+            <!-- Resellers -->
+            <div id="view-resellers" class="space-y-6 hidden">
+                <div class="flex justify-between items-end"><h2 class="text-2xl font-bold">Rangkaian Pengedar</h2><button onclick="openResellerModal()" class="px-4 py-2 bg-flora-600 text-white rounded-xl text-sm"><i class="fa-solid fa-plus mr-1"></i> Tambah</button></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="grid-resellers"></div>
+            </div>
+
+            <!-- Transactions (With Date Filter & PDF) -->
+            <div id="view-transactions" class="space-y-6 hidden">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+                    <div><h2 class="text-2xl font-bold">Rekod Transaksi</h2></div>
+                    <div class="flex flex-wrap gap-2 items-end">
+                        <div>
+                            <label class="text-[10px] text-gray-500 font-bold uppercase block mb-1">Mula</label>
+                            <input type="date" id="filter-date-start" onchange="renderTransactions()" class="border rounded px-2 py-1.5 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-gray-500 font-bold uppercase block mb-1">Akhir</label>
+                            <input type="date" id="filter-date-end" onchange="renderTransactions()" class="border rounded px-2 py-1.5 text-sm outline-none">
+                        </div>
+                        <button onclick="downloadTxPDF()" class="px-3 py-1.5 bg-gray-800 text-white rounded text-sm hover:bg-gray-700"><i class="fa-solid fa-download"></i> PDF</button>
+                        <button onclick="openActionModal('modal-sale')" class="px-3 py-1.5 bg-leaf-500 text-white rounded text-sm shadow-sm"><i class="fa-solid fa-cash-register mr-1"></i> Rekod Jualan</button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm overflow-hidden" id="tx-table-container">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left min-w-[650px]"><thead class="bg-gray-50 text-gray-500 text-xs uppercase"><th class="p-4 border-b">Tarikh & Jenis</th><th class="p-4 border-b">Butiran</th><th class="p-4 border-b text-center">Kuantiti</th><th class="p-4 border-b text-right">Nilai (RM)</th><th class="p-4 border-b text-center">Tindakan</th></thead>
+                        <tbody id="table-transactions" class="text-sm divide-y divide-gray-50"></tbody></table>
+                    </div>
+                    <!-- Pagination Controls -->
+                    <div class="p-4 border-t bg-gray-50 flex justify-between items-center text-sm">
+                        <button onclick="changeTxPage(-1)" class="px-3 py-1 border bg-white rounded hover:bg-gray-100">Sebelum</button>
+                        <span id="tx-page-info" class="text-gray-500 font-medium">Muka 1 / 1</span>
+                        <button onclick="changeTxPage(1)" class="px-3 py-1 border bg-white rounded hover:bg-gray-100">Seterus</button>
+                    </div>
+                </div>
+            </div>
+            
+            <footer class="text-center py-6 mt-4 text-sm text-gray-400">Copyright Annur Florals 2026</footer>
+        </div>
+    </main>
+
+    <div id="modal-overlay" class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm z-50 opacity-0 pointer-events-none transition-opacity duration-300"></div>
+    <div id="modal-container" class="fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+        
+        <!-- Modal: Product Edit/Add -->
+        <div id="modal-product" class="hidden modal-card bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col">
+            <!-- (Sama macam sebelum ini) -->
+            <div class="p-4 border-b flex justify-between bg-purple-50"><h3 class="font-bold text-purple-800" id="mod-prod-title">Bunga Baru</h3><button onclick="closeModals()"><i class="fa-solid fa-xmark"></i></button></div>
+            <div class="p-5 overflow-y-auto space-y-4">
+                <input type="hidden" id="inp-prod-id">
+                <div><label class="block text-sm font-medium mb-1">Nama Bunga</label><input type="text" id="inp-prod-name" class="w-full border p-2 rounded-lg"></div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-sm font-medium mb-1">Harga Jualan (RM)</label><input type="number" id="inp-prod-price" onkeyup="renderCostUI()" class="w-full border p-2 rounded-lg"></div>
+                    <div><label class="block text-sm font-medium mb-1">Gambar <span id="prod-img-hint" class="text-[10px] text-gray-400"></span></label><input type="file" id="inp-prod-image" accept="image/*" class="w-full text-xs"></div>
+                </div>
+                <div class="border-t pt-4 mt-2">
+                    <div class="flex justify-between items-center mb-2"><label class="text-sm font-bold text-gray-700">Senarai Kos Tanggungan</label><button onclick="addCostRow()" class="text-xs bg-gray-100 px-2 py-1 rounded">+ Tambah Kos</button></div>
+                    <div id="cost-list-container" class="space-y-2 mb-3"></div>
+                    <div class="bg-purple-50 p-3 rounded-lg flex justify-between items-center"><span class="text-sm font-bold">Untung Bersih Seunit:</span><span id="calc-profit" class="font-bold text-lg text-purple-700">RM 0.00</span></div>
+                </div>
+            </div>
+            <div class="p-4 border-t flex justify-end gap-2"><button onclick="closeModals()" class="px-4 py-2 bg-gray-100 rounded-lg text-sm">Batal</button><button onclick="saveProduct()" class="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm">Simpan</button></div>
+        </div>
+
+        <!-- Modal: Hantar Pengedar (Cart) -->
+        <div id="modal-transfer" class="hidden modal-card bg-white rounded-2xl shadow-xl w-full max-w-md flex flex-col">
+            <div class="p-4 border-b flex justify-between bg-orange-50 text-orange-800"><h3 class="font-bold"><i class="fa-solid fa-cart-flatbed"></i> Bakul Hantar ke Kedai</h3><button onclick="closeModals()"><i class="fa-solid fa-xmark"></i></button></div>
+            <div class="p-5 space-y-4">
+                <div><label class="block text-xs font-bold text-gray-500 mb-1 uppercase">Pilih Pengedar</label><select id="trf-res" class="w-full border p-2 rounded font-medium outline-none"></select></div>
+                <div class="p-3 bg-gray-50 border rounded-xl space-y-2">
+                    <label class="block text-xs font-bold text-gray-500 uppercase">Tambah Bunga ke Bakul</label>
+                    <div class="flex flex-col sm:flex-row gap-2"><select id="trf-prod" class="flex-1 border p-2 rounded text-sm"></select><div class="flex gap-2"><input type="number" id="trf-qty" placeholder="Qty" class="w-20 border p-2 rounded text-sm"><button onclick="addTransferItem()" class="bg-orange-100 text-orange-600 px-3 rounded hover:bg-orange-200"><i class="fa-solid fa-plus"></i></button></div></div>
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-1"><label class="text-xs font-bold text-gray-500 uppercase">Senarai Hantar</label><span id="cart-count" class="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full font-bold">0 Item</span></div>
+                    <div id="trf-cart-container" class="space-y-2 max-h-40 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+            <div class="p-4 border-t flex justify-end gap-2 bg-gray-50 rounded-b-2xl"><button onclick="closeModals()" class="px-4 py-2 bg-white border rounded text-sm font-medium">Batal</button><button onclick="processBatchTransfer()" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded text-sm font-medium"><i class="fa-solid fa-truck-fast mr-1"></i> Hantar Semua</button></div>
+        </div>
+
+        <!-- Modal: Reseller (Dengan PIC) -->
+        <div id="modal-reseller" class="hidden modal-card bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col">
+            <div class="p-4 border-b flex justify-between bg-blue-50"><h3 class="font-bold" id="mod-res-title">Pengedar</h3><button onclick="closeModals()"><i class="fa-solid fa-xmark"></i></button></div>
+            <div class="p-5 space-y-4">
+                <input type="hidden" id="inp-res-id">
+                <input type="text" id="inp-res-name" placeholder="Nama Kedai" class="w-full border p-2 rounded text-sm">
+                <input type="text" id="inp-res-loc" placeholder="Lokasi (Daerah/Negeri)" class="w-full border p-2 rounded text-sm">
+                <div class="border-t pt-3 space-y-2">
+                    <label class="text-xs font-bold text-gray-500 uppercase">Info Pegawai Bertanggungjawab (PIC)</label>
+                    <input type="text" id="inp-res-pic-name" placeholder="Nama PIC" class="w-full border p-2 rounded text-sm">
+                    <input type="text" id="inp-res-pic-phone" placeholder="No. Telefon (Cth: 0123456789)" class="w-full border p-2 rounded text-sm">
+                </div>
+                <select id="inp-res-stat" class="w-full border p-2 rounded text-sm"><option value="Aktif">Aktif</option><option value="Tidak Aktif">Tidak Aktif</option></select>
+            </div>
+            <div class="p-4 border-t flex justify-end gap-2"><button onclick="closeModals()" class="px-4 py-2 bg-gray-100 rounded text-sm">Batal</button><button onclick="saveReseller()" class="px-4 py-2 bg-blue-600 text-white rounded text-sm">Simpan</button></div>
+        </div>
+
+        <!-- Modal WhatsApp Prompt -->
+        <div id="modal-whatsapp" class="hidden modal-card bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col text-center">
+            <div class="p-6">
+                <div class="w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4 bg-green-100 text-green-500 text-3xl"><i class="fa-brands fa-whatsapp"></i></div>
+                <h3 class="text-lg font-bold text-gray-800 mb-2">Hantar Resit ke PIC?</h3>
+                <p class="text-sm text-gray-600 mb-4">Sistem telah menjana PDF Resit Penghantaran. Adakah anda ingin hantar salinan ini ke nombor WhatsApp PIC pengedar?</p>
+                <input type="hidden" id="wa-phone">
+                <input type="hidden" id="wa-msg">
+            </div>
+            <div class="p-4 border-t flex justify-between gap-2 bg-gray-50 rounded-b-2xl">
+                <button onclick="closeModals()" class="px-4 py-2 bg-white border rounded text-sm font-medium w-1/2">Tidak Perlu</button>
+                <button onclick="openWhatsApp()" class="px-4 py-2 bg-green-500 text-white rounded text-sm font-medium w-1/2 shadow-sm"><i class="fa-solid fa-paper-plane mr-1"></i> Hantar</button>
+            </div>
+        </div>
+
+        <div id="modal-restock" class="hidden modal-card bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col"><div class="p-4 border-b flex justify-between bg-flora-50"><h3 class="font-bold">Masuk Stok HQ</h3><button onclick="closeModals()"><i class="fa-solid fa-xmark"></i></button></div><div class="p-5 space-y-4"><select id="rst-prod" class="w-full border p-2 rounded"></select><input type="number" id="rst-qty" placeholder="Kuantiti" class="w-full border p-2 rounded"></div><div class="p-4 border-t flex justify-end gap-2"><button onclick="closeModals()" class="px-4 py-2 bg-gray-100 rounded text-sm">Batal</button><button onclick="processRestock()" class="px-4 py-2 bg-flora-600 text-white rounded text-sm">Sahkan</button></div></div>
+        <div id="modal-sale" class="hidden modal-card bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col"><div class="p-4 border-b flex justify-between bg-leaf-50"><h3 class="font-bold">Rekod Jualan</h3><button onclick="closeModals()"><i class="fa-solid fa-xmark"></i></button></div><div class="p-5 space-y-4"><select id="sal-res" class="w-full border p-2 rounded"></select><select id="sal-prod" class="w-full border p-2 rounded"></select><input type="number" id="sal-qty" placeholder="Kuantiti Jual" class="w-full border p-2 rounded"></div><div class="p-4 border-t flex justify-end gap-2"><button onclick="closeModals()" class="px-4 py-2 bg-gray-100 rounded text-sm">Batal</button><button onclick="processSale()" class="px-4 py-2 bg-leaf-600 text-white rounded text-sm">Sahkan</button></div></div>
+        <div id="modal-edit-tx" class="hidden modal-card bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col"><div class="p-4 border-b flex justify-between bg-gray-100"><h3 class="font-bold">Ubah Transaksi</h3><button onclick="closeModals()"><i class="fa-solid fa-xmark"></i></button></div><div class="p-5 space-y-4"><input type="hidden" id="etx-id"><div class="text-xs text-gray-500 mb-2">Hanya kuantiti dan tarikh boleh diubah. Jika silap produk, sila padam dan rekod baru.</div><input type="datetime-local" id="etx-date" class="w-full border p-2 rounded text-sm"><input type="number" id="etx-qty" placeholder="Kuantiti Baru" class="w-full border p-2 rounded"></div><div class="p-4 border-t flex justify-between gap-2"><button onclick="deleteTx()" class="px-3 py-2 bg-red-100 text-red-600 rounded text-sm font-medium"><i class="fa-solid fa-trash"></i> Padam</button><div class="flex gap-2"><button onclick="closeModals()" class="px-3 py-2 bg-gray-100 rounded text-sm">Batal</button><button onclick="saveEditedTx()" class="px-3 py-2 bg-gray-800 text-white rounded text-sm">Simpan</button></div></div></div>
+        <div id="modal-custom-alert" class="hidden modal-card bg-white rounded-2xl shadow-2xl w-full max-w-sm flex flex-col z-[1000] fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 border border-red-200"><div class="p-4 border-b flex justify-between bg-red-50 text-red-700 rounded-t-2xl"><h3 class="font-bold"><i class="fa-solid fa-circle-exclamation mr-1"></i> Perhatian</h3><button onclick="document.getElementById('modal-custom-alert').classList.add('hidden')"><i class="fa-solid fa-xmark"></i></button></div><div class="p-5"><p id="custom-alert-msg" class="text-sm text-gray-700 font-medium"></p></div><div class="p-4 border-t flex justify-end"><button onclick="document.getElementById('modal-custom-alert').classList.add('hidden')" class="px-4 py-2 bg-gray-800 hover:bg-gray-900 text-white rounded-lg text-sm">Tutup</button></div></div>
+    </div>
+
+    <script>
+        // --- MASUKKAN WEB APP URL DI SINI ---
+        const API_URL = "https://script.google.com/macros/s/AKfycbyJdIRMO3hqLJsb5fmnXPVtEvDTE-d4ksurZcjAka-7VtRwdrSo3HnPgrtBHYz0OeSlYw/exec"; 
+
+        let state = { products: [], resellers: [], inventory: {}, transactions: [] };
+        let currentView = 'dashboard';
+        let activeProductCosts = [];
+        let transferCart = [];
+        
+        // PWA Manifest Inline Injection
+        const manifest = { "name": "Annur Florals", "short_name": "Annur Florals", "start_url": ".", "display": "standalone", "background_color": "#f8fafc", "theme_color": "#db2777", "icons": [{"src": "https://i.postimg.cc/y8CfPCfJ/image.png", "sizes": "512x512", "type": "image/png"}] };
+        document.getElementById('manifest-link').href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type: 'application/json'}));
+
+        // Pagination State
+        let txCurrentPage = 1;
+        const txItemsPerPage = 10;
+
+        document.addEventListener('DOMContentLoaded', () => { fetchData(); });
+
+        async function fetchData() {
+            showLoader("Memuatkan Pangkalan Data...");
+            try {
+                const res = await fetch(API_URL);
+                const data = await res.json();
+                if(data.status === 'success') { state = data.data; refreshCurrentView(); }
+            } catch(e) { console.log(e); showCustomAlert("Ralat Server: Sila semak Apps Script URL."); } 
+            finally { hideLoader(); }
+        }
+
+        async function postData(action, payload, msg) {
+            showLoader(msg);
+            try {
+                const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: action, data: payload }) });
+                const data = await res.json();
+                if(data.status !== 'success') throw new Error();
+                return data;
+            } catch(e) { showCustomAlert("Gagal menghubungi server."); return null; } 
+            finally { hideLoader(); }
+        }
+
+        function switchView(view) {
+            currentView = view;
+            ['dashboard', 'inventory', 'resellers', 'transactions'].forEach(v => {
+                document.getElementById('view-'+v).classList.add('hidden');
+                document.getElementById('nav-'+v)?.classList.remove('bg-flora-50', 'text-flora-700');
+            });
+            document.getElementById('view-'+view).classList.remove('hidden');
+            document.getElementById('nav-'+view)?.classList.add('bg-flora-50', 'text-flora-700');
+            refreshCurrentView();
+        }
+
+        function refreshCurrentView() {
+            if(currentView === 'dashboard') renderDashboard();
+            if(currentView === 'inventory') renderInventory();
+            if(currentView === 'resellers') renderResellers();
+            if(currentView === 'transactions') renderTransactions();
+        }
+
+        function renderDashboard() {
+            let hq=0, res=0, sold=0, prof=0;
+            for(const [k, v] of Object.entries(state.inventory)) { if(k.endsWith('_hq')) hq+=v; else res+=v; }
+            state.transactions.filter(t=>t.type==='SALE').forEach(t => { 
+                sold += t.qty; 
+                const p = state.products.find(x => x.id === t.productId);
+                if(p) {
+                    const cost = (p.costs||[]).reduce((s,c)=>s+parseFloat(c.amount||0), 0);
+                    prof += (parseFloat(t.price||0) - cost) * t.qty;
+                }
+            });
+            document.getElementById('kpi-hq').innerText = hq; document.getElementById('kpi-reseller').innerText = res;
+            document.getElementById('kpi-sold').innerText = sold; document.getElementById('kpi-profit').innerText = prof.toFixed(2);
+            renderChart();
+        }
+
+        let charts = {};
+        function renderChart() {
+            if(charts.sales) charts.sales.destroy(); if(charts.pie) charts.pie.destroy(); if(charts.finance) charts.finance.destroy();
+            const salesTx = state.transactions.filter(t => t.type === 'SALE');
+            
+            const last7Days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return d.toLocaleDateString('ms-MY', { day: '2-digit', month: 'short' }); }).reverse();
+            const dailySales = {}; salesTx.forEach(t => { const d = new Date(t.date).toLocaleDateString('ms-MY', { day: '2-digit', month: 'short' }); dailySales[d] = (dailySales[d] || 0) + t.qty; });
+            charts.sales = new Chart(document.getElementById('salesChart'), { type: 'line', data: { labels: last7Days, datasets: [{ label: 'Unit Terjual', data: last7Days.map(d => dailySales[d] || 0), borderColor: '#db2777', backgroundColor: 'rgba(219, 39, 119, 0.1)', fill: true, tension: 0.4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+
+            const prodSales = {}; salesTx.forEach(t => { const p = state.products.find(x => x.id === t.productId); prodSales[p?p.name:'Lain'] = (prodSales[p?p.name:'Lain'] || 0) + t.qty; });
+            charts.pie = new Chart(document.getElementById('pieChart'), { type: 'doughnut', data: { labels: Object.keys(prodSales), datasets: [{ data: Object.values(prodSales), backgroundColor: ['#ec4899', '#a855f7', '#3b82f6', '#10b981', '#f59e0b'] }] }, options: { responsive: true, maintainAspectRatio: false } });
+
+            let rev=0, cost=0, prof=0;
+            salesTx.forEach(t => {
+                const p = state.products.find(x => x.id === t.productId);
+                if(p) { const c = (p.costs||[]).reduce((s,c)=>s+parseFloat(c.amount||0), 0); rev += (parseFloat(t.price||0) * t.qty); cost += (c * t.qty); prof += ((parseFloat(t.price||0) - c) * t.qty); }
+            });
+            charts.finance = new Chart(document.getElementById('financeChart'), { type: 'bar', data: { labels: ['Kewangan Keseluruhan'], datasets: [{ label: 'Jualan (RM)', data: [rev], backgroundColor: '#3b82f6' }, { label: 'Kos (RM)', data: [cost], backgroundColor: '#ef4444' }, { label: 'Untung (RM)', data: [prof], backgroundColor: '#10b981' }] }, options: { responsive: true, maintainAspectRatio: false } });
+        }
+
+        function renderInventory() {
+            const tbody = document.getElementById('table-inventory'); tbody.innerHTML = '';
+            state.products.forEach(p => {
+                const hq = state.inventory[`${p.id}_hq`]||0;
+                let res = 0; state.resellers.forEach(r => res += (state.inventory[`${p.id}_${r.id}`]||0));
+                const cst = (p.costs||[]).reduce((s,c)=>s+parseFloat(c.amount||0), 0);
+                const img = p.image_url ? `<img src="${p.image_url}" class="w-10 h-10 object-cover rounded shadow-sm">` : `<div class="w-10 h-10 bg-gray-100 rounded flex items-center justify-center"><i class="fa-solid fa-leaf text-gray-300"></i></div>`;
+                
+                tbody.innerHTML += `<tr class="hover:bg-gray-50"><td class="p-3 border-b"><div class="flex items-center gap-3">${img}<div><div class="font-bold">${p.name}</div><div class="text-xs text-gray-400">ID: ${p.id}</div></div></div></td><td class="p-3 border-b text-center"><span class="bg-flora-100 text-flora-700 px-2 py-1 rounded text-xs font-bold mr-1">HQ: ${hq}</span><span class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold">Kedai: ${res}</span></td><td class="p-3 border-b text-right text-xs space-y-1"><div class="text-gray-500">Jual: RM${parseFloat(p.price||0).toFixed(2)}</div><div class="text-red-400">Kos: -RM${cst.toFixed(2)}</div><div class="font-bold text-green-600 border-t pt-1">Untung: RM${(parseFloat(p.price||0)-cst).toFixed(2)}</div></td><td class="p-3 border-b text-center"><button onclick="openProductModal('${p.id}')" class="text-purple-600 hover:bg-purple-50 p-2 rounded"><i class="fa-solid fa-pen-to-square"></i></button></td></tr>`;
+            });
+        }
+
+        function renderResellers() {
+            const grid = document.getElementById('grid-resellers'); grid.innerHTML = '';
+            state.resellers.forEach(r => {
+                let stock = 0; state.products.forEach(p => stock += (state.inventory[`${p.id}_${r.id}`]||0));
+                grid.innerHTML += `<div class="bg-white p-4 rounded-xl border border-gray-100 flex flex-col justify-between"><div class="flex justify-between items-start mb-3"><div><h3 class="font-bold text-gray-800">${r.name}</h3><p class="text-xs text-gray-500 mb-2">${r.location}</p><div class="bg-blue-50 text-blue-800 p-2 rounded text-xs"><div class="font-semibold"><i class="fa-solid fa-user-tie mr-1"></i> ${r.pic_name || 'Tiada Nama'}</div><div><i class="fa-solid fa-phone mr-1"></i> ${r.pic_phone || 'Tiada No.'}</div></div></div><button onclick="openResellerModal('${r.id}')" class="text-blue-500 p-2 bg-blue-50 rounded hover:bg-blue-100"><i class="fa-solid fa-pen"></i></button></div><div class="flex justify-between items-center text-sm border-t pt-3 mt-auto"><span class="text-gray-500">Baki Bunga Semasa:</span><span class="font-bold bg-orange-50 px-2 py-1 rounded text-orange-600">${stock} Unit</span></div></div>`;
+            });
+        }
+
+        function renderTransactions() {
+            const tbody = document.getElementById('table-transactions'); tbody.innerHTML = '';
+            
+            // Filter by Date
+            const sDate = document.getElementById('filter-date-start').value;
+            const eDate = document.getElementById('filter-date-end').value;
+            
+            let filteredTx = [...state.transactions];
+            if(sDate) { const d = new Date(sDate); d.setHours(0,0,0,0); filteredTx = filteredTx.filter(t => new Date(t.date) >= d); }
+            if(eDate) { const d = new Date(eDate); d.setHours(23,59,59,999); filteredTx = filteredTx.filter(t => new Date(t.date) <= d); }
+            
+            filteredTx.sort((a,b)=>new Date(b.date)-new Date(a.date));
+
+            // Pagination
+            const totalPages = Math.ceil(filteredTx.length / txItemsPerPage) || 1;
+            if(txCurrentPage > totalPages) txCurrentPage = totalPages;
+            if(txCurrentPage < 1) txCurrentPage = 1;
+            
+            document.getElementById('tx-page-info').innerText = `Muka ${txCurrentPage} / ${totalPages}`;
+            
+            const startIdx = (txCurrentPage - 1) * txItemsPerPage;
+            const pagedTx = filteredTx.slice(startIdx, startIdx + txItemsPerPage);
+
+            if(pagedTx.length === 0) tbody.innerHTML = `<tr><td colspan="5" class="text-center p-4 text-gray-500 text-sm">Tiada rekod transaksi dijumpai.</td></tr>`;
+
+            pagedTx.forEach(t => {
+                const p = state.products.find(x=>x.id===t.productId) || {name: 'Produk Dipadam', price: 0};
+                const rFrom = state.resellers.find(x=>x.id===t.from) || {name: 'Kedai Dipadam'};
+                const rTo = state.resellers.find(x=>x.id===t.to) || {name: 'Kedai Dipadam'};
+                
+                let badge='', desc='', val='-';
+                if(t.type==='RESTOCK_HQ') { badge='<span class="bg-flora-100 text-flora-700 px-2 rounded text-[10px]">MASUK STOK</span>'; desc=`HQ siap buat ${p.name}`; }
+                else if(t.type==='TRANSFER') { 
+                    badge='<span class="bg-orange-100 text-orange-700 px-2 rounded text-[10px]">HANTAR</span>'; 
+                    let resitLink = t.receipt_url ? ` <a href="${t.receipt_url}" target="_blank" class="text-blue-500 hover:underline"><i class="fa-solid fa-file-pdf"></i> Resit</a>` : '';
+                    desc=`Pindah ${p.name} ke ${rTo.name}${resitLink}`; 
+                }
+                else { 
+                    badge='<span class="bg-leaf-100 text-leaf-700 px-2 rounded text-[10px]">JUALAN</span>'; 
+                    desc=`Terjual ${p.name} di ${rFrom.name}`; 
+                    val = `+RM${(parseFloat(t.price || p.price) * t.qty).toFixed(2)}`;
+                }
+                
+                tbody.innerHTML += `<tr class="hover:bg-gray-50"><td class="p-3 border-b text-xs"><div class="text-gray-400 mb-1">${new Date(t.date).toLocaleDateString('ms-MY', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'})}</div>${badge}</td><td class="p-3 border-b text-sm">${desc}</td><td class="p-3 border-b text-center font-bold">${t.qty}</td><td class="p-3 border-b text-right font-medium ${t.type==='SALE'?'text-green-600':''}">${val}</td><td class="p-3 border-b text-center"><button onclick="openEditTx('${t.id}')" class="text-gray-400 hover:text-gray-700 p-2"><i class="fa-solid fa-pen"></i></button></td></tr>`;
+            });
+        }
+
+        function changeTxPage(dir) { txCurrentPage += dir; renderTransactions(); }
+
+        function addTransferItem() {
+            const prodId = document.getElementById('trf-prod').value, qty = parseInt(document.getElementById('trf-qty').value);
+            if(!prodId || isNaN(qty) || qty <= 0) return showCustomAlert("Sila pilih bunga dan kuantiti sah.");
+            const hqStock = state.inventory[`${prodId}_hq`] || 0;
+            let qtyInCart = 0; transferCart.forEach(i => { if(i.productId === prodId) qtyInCart += i.qty; });
+            if((qty + qtyInCart) > hqStock) return showCustomAlert(`Gagal Tambah: Stok di HQ tidak mencukupi.\nBaki Semasa: ${hqStock}`);
+            transferCart.push({ productId: prodId, qty: qty }); document.getElementById('trf-qty').value = '';
+            renderTransferCartUI();
+        }
+
+        function renderTransferCartUI() {
+            const container = document.getElementById('trf-cart-container'); container.innerHTML = '';
+            document.getElementById('cart-count').innerText = `${transferCart.length} Item`;
+            transferCart.forEach((item, idx) => {
+                const p = state.products.find(x => x.id === item.productId);
+                container.innerHTML += `<div class="flex justify-between items-center bg-white p-2 border rounded-lg text-sm shadow-sm"><div class="flex flex-col"><span class="font-bold text-gray-700">${p.name}</span><span class="text-xs text-orange-600 font-medium">Kuantiti Hantar: ${item.qty}</span></div><button onclick="transferCart.splice(${idx}, 1); renderTransferCartUI();" class="text-red-400 p-2 bg-red-50 rounded"><i class="fa-solid fa-trash"></i></button></div>`;
+            });
+        }
+
+        async function processBatchTransfer() {
+            const resId = document.getElementById('trf-res').value;
+            if(!resId) return showCustomAlert("Sila pilih pengedar destinasi.");
+            if(transferCart.length === 0) return showCustomAlert("Bakul kosong.");
+
+            const reseller = state.resellers.find(r => r.id === resId);
+
+            const txArray = transferCart.map(item => ({
+                id: 't' + Math.random().toString(36).substr(2, 8), date: new Date().toISOString(), type: 'TRANSFER',
+                productId: item.productId, from: 'hq', to: resId, qty: item.qty, price: 0, productName: state.products.find(x => x.id === item.productId).name
+            }));
+
+            const res = await postData('addTransactionBatch', { transactions: txArray, resellerName: reseller.name }, "Menghantar stok & Menjana Resit PDF...");
+            if(res) { 
+                await fetchData(); 
+                closeModals(); 
+                
+                // Urus prompt WhatsApp PIC jika ada link resit
+                if(reseller.pic_phone && res.receiptUrl) {
+                    let phone = reseller.pic_phone.replace(/\D/g, '');
+                    if(phone.startsWith('0')) phone = '60' + phone.substring(1);
+                    
+                    const msg = `Salam ${reseller.pic_name || 'Tuan/Puan'},\n\nIni adalah resit penghantaran stok bunga dari *Annur Florals* ke kedai anda.\n\nSila muat turun dan semak resit di pautan ini: ${res.receiptUrl}\n\nTerima kasih.`;
+                    
+                    document.getElementById('wa-phone').value = phone;
+                    document.getElementById('wa-msg').value = msg;
+                    setTimeout(() => { openModal('modal-whatsapp'); }, 500); // delay sikit lepas tutup modal lama
+                }
+            }
+        }
+
+        function openWhatsApp() {
+            const phone = document.getElementById('wa-phone').value;
+            const msg = encodeURIComponent(document.getElementById('wa-msg').value);
+            window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${msg}`, '_blank');
+            closeModals();
+        }
+
+        function openProductModal(id=null) {
+            document.querySelectorAll('#modal-product input').forEach(i=>i.value=''); activeProductCosts = [];
+            if(id) {
+                const p = state.products.find(x=>x.id===id); document.getElementById('mod-prod-title').innerText = "Edit Bunga";
+                document.getElementById('inp-prod-id').value = p.id; document.getElementById('inp-prod-name').value = p.name; document.getElementById('inp-prod-price').value = p.price;
+                activeProductCosts = JSON.parse(JSON.stringify(p.costs || []));
+            } else { document.getElementById('mod-prod-title').innerText = "Bunga Baru"; }
+            renderCostUI(); openModal('modal-product');
+        }
+        function addCostRow() { activeProductCosts.push({name: '', amount: 0}); renderCostUI(); }
+        function renderCostUI() {
+            const c = document.getElementById('cost-list-container'); c.innerHTML = ''; let t = 0;
+            activeProductCosts.forEach((x, i) => { t += parseFloat(x.amount || 0); c.innerHTML += `<div class="flex gap-2 items-center"><input type="text" placeholder="Nama Kos" value="${x.name}" onchange="activeProductCosts[${i}].name=this.value" class="w-full border p-1.5 rounded text-sm"><input type="number" placeholder="RM" value="${x.amount}" onchange="activeProductCosts[${i}].amount=this.value; renderCostUI()" class="w-24 border p-1.5 rounded text-sm"><button onclick="activeProductCosts.splice(${i},1); renderCostUI()" class="text-red-500 px-2"><i class="fa-solid fa-minus-circle"></i></button></div>`; });
+            const p = parseFloat(document.getElementById('inp-prod-price').value || 0); document.getElementById('calc-profit').innerText = `RM ${(p - t).toFixed(2)}`;
+        }
+        async function saveProduct() {
+            const id = document.getElementById('inp-prod-id').value, name = document.getElementById('inp-prod-name').value, price = parseFloat(document.getElementById('inp-prod-price').value), file = document.getElementById('inp-prod-image').files[0];
+            if(!name || isNaN(price)) return showCustomAlert("Sila isi nama & harga.");
+            let b64 = null; if(file) b64 = await new Promise((res) => { const r=new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(file); });
+            const isEdit = !!id; const payload = { id: id || 'p'+Math.random().toString(36).substr(2,6), name: name, price: price, imageBase64: b64, costs: activeProductCosts };
+            if(isEdit) payload.existingImage = state.products.find(x=>x.id===id).image_url;
+            const res = await postData(isEdit ? 'editProduct' : 'addProduct', payload, "Menyimpan Bunga..."); if(res) { fetchData(); closeModals(); }
+        }
+
+        function openActionModal(id) {
+            let pOpt='<option value="">-- Bunga --</option>', rOpt='<option value="">-- Pengedar --</option>';
+            if(id === 'modal-transfer') { transferCart = []; renderTransferCartUI(); state.products.forEach(p => pOpt += `<option value="${p.id}">${p.name} (Baki HQ: ${state.inventory[p.id+'_hq']||0})</option>`); state.resellers.filter(r=>r.status!=='Tidak Aktif').forEach(r=>rOpt+=`<option value="${r.id}">${r.name}</option>`); document.getElementById('trf-prod').innerHTML = pOpt; document.getElementById('trf-res').innerHTML = rOpt; } 
+            else { state.products.forEach(p=>pOpt+=`<option value="${p.id}">${p.name}</option>`); state.resellers.filter(r=>r.status!=='Tidak Aktif').forEach(r=>rOpt+=`<option value="${r.id}">${r.name}</option>`); }
+            if(document.getElementById('rst-prod')) document.getElementById('rst-prod').innerHTML=pOpt;
+            if(document.getElementById('sal-prod')) { document.getElementById('sal-prod').innerHTML=pOpt; document.getElementById('sal-res').innerHTML=rOpt; }
+            openModal(id);
+        }
+
+        async function processTx(type, prod, from, to, qty) {
+            if(!prod || !qty || isNaN(qty)) return showCustomAlert("Borang tidak lengkap.");
+            const p = state.products.find(x=>x.id===prod);
+            const tx = { id:'t'+Math.random().toString(36).substr(2,8), date:new Date().toISOString(), type:type, productId:prod, from:from, to:to, qty:qty, price: p.price };
+            const res = await postData('addTransaction', { transaction: tx }, "Merekod Transaksi..."); if(res) { fetchData(); closeModals(); }
+        }
+        function processRestock(){ const q = parseInt(document.getElementById('rst-qty').value); if(isNaN(q) || q<=0) return; processTx('RESTOCK_HQ', document.getElementById('rst-prod').value, null, 'hq', q); }
+        function processSale(){ const p=document.getElementById('sal-prod').value, r=document.getElementById('sal-res').value, q=parseInt(document.getElementById('sal-qty').value); if(!p || !r || isNaN(q)||q<=0) return; const kStock=state.inventory[`${p}_${r}`]||0; if(q>kStock) return showCustomAlert(`Stok di kedai ini hanya ada ${kStock} unit.`); processTx('SALE', p, r, 'customer', q); }
+
+        function openResellerModal(id=null) {
+            document.querySelectorAll('#modal-reseller input').forEach(i=>i.value='');
+            if(id){ const r = state.resellers.find(x=>x.id===id); document.getElementById('mod-res-title').innerText="Edit Pengedar"; document.getElementById('inp-res-id').value=r.id; document.getElementById('inp-res-name').value=r.name; document.getElementById('inp-res-loc').value=r.location; document.getElementById('inp-res-pic-name').value=r.pic_name||''; document.getElementById('inp-res-pic-phone').value=r.pic_phone||''; document.getElementById('inp-res-stat').value=r.status;
+            } else { document.getElementById('mod-res-title').innerText="Pengedar Baru"; document.getElementById('inp-res-stat').value="Aktif"; }
+            openModal('modal-reseller');
+        }
+        async function saveReseller() {
+            const id = document.getElementById('inp-res-id').value, name = document.getElementById('inp-res-name').value, loc = document.getElementById('inp-res-loc').value, pName = document.getElementById('inp-res-pic-name').value, pPhone = document.getElementById('inp-res-pic-phone').value, stat = document.getElementById('inp-res-stat').value;
+            if(!name) return showCustomAlert("Sila isi nama pengedar.");
+            const payload = { id: id||'r'+Math.random().toString(36).substr(2,6), name:name, location:loc, status:stat, picName: pName, picPhone: pPhone };
+            const res = await postData(id?'editReseller':'addReseller', payload, "Menyimpan Pengedar..."); if(res) { fetchData(); closeModals(); }
+        }
+
+        function openEditTx(id) {
+            const t = state.transactions.find(x=>x.id===id); document.getElementById('etx-id').value = t.id; document.getElementById('etx-qty').value = t.qty; document.getElementById('etx-date').value = t.date.substring(0, 16);
+            openModal('modal-edit-tx');
+        }
+        async function saveEditedTx() {
+            const id = document.getElementById('etx-id').value, newQty = parseInt(document.getElementById('etx-qty').value), newDate = new Date(document.getElementById('etx-date').value).toISOString();
+            if(isNaN(newQty) || newQty<=0) return; let t = state.transactions.find(x=>x.id===id); t.qty = newQty; t.date = newDate;
+            const res = await postData('editTransaction', { transaction: t }, "Mengemaskini..."); if(res) { fetchData(); closeModals(); }
+        }
+        async function deleteTx() { const id = document.getElementById('etx-id').value; const res = await postData('deleteTransaction', { id: id }, "Memadam..."); if(res) { fetchData(); closeModals(); } }
+
+        function downloadTxPDF() {
+            const el = document.getElementById('tx-table-container');
+            const opt = { margin: 1, filename: 'Laporan_Transaksi.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' } };
+            
+            // Buat salinan sementara buang button pagination
+            const clone = el.cloneNode(true);
+            const controls = clone.querySelector('div.p-4.border-t');
+            if(controls) clone.removeChild(controls);
+            
+            // Remove Action column in clone
+            const rows = clone.querySelectorAll('tr');
+            rows.forEach(r => { if(r.lastElementChild) r.removeChild(r.lastElementChild); });
+
+            html2pdf().set(opt).from(clone).save();
+        }
+
+        function openModal(id) { document.getElementById('modal-overlay').classList.add('overlay-active'); document.getElementById('modal-container').classList.add('overlay-active'); document.querySelectorAll('.modal-card').forEach(m=>m.classList.add('hidden')); const m=document.getElementById(id); m.classList.remove('hidden'); setTimeout(()=>m.classList.add('modal-active'),10); }
+        function closeModals() { document.getElementById('modal-overlay').classList.remove('overlay-active'); document.getElementById('modal-container').classList.remove('overlay-active'); document.querySelectorAll('.modal-card').forEach(m=>m.classList.remove('modal-active')); setTimeout(()=>document.querySelectorAll('.modal-card').forEach(m=>m.classList.add('hidden')), 300); }
+        function showCustomAlert(msg) { document.getElementById('custom-alert-msg').innerText = msg; document.getElementById('modal-custom-alert').classList.remove('hidden'); }
+        function showLoader(txt){ document.getElementById('loading-text').innerText=txt; document.getElementById('loading-overlay').classList.remove('hidden'); }
+        function hideLoader(){ document.getElementById('loading-overlay').classList.add('hidden'); }
+
+    </script>
+</body>
+</html>
