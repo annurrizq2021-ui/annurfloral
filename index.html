@@ -23,9 +23,9 @@
         }
     </script>
     
+    <!-- Plugins -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Untuk muat turun PDF (Transaksi) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
@@ -35,6 +35,9 @@
         .overlay-active { opacity: 1 !important; pointer-events: auto !important; }
         .spinner { border: 3px solid rgba(219, 39, 119, 0.3); border-radius: 50%; border-top-color: #db2777; width: 40px; height: 40px; animation: spin 1s ease-in-out infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
+        
+        /* Custom Checkbox */
+        .custom-cb { width: 1.1rem; height: 1.1rem; accent-color: #db2777; cursor: pointer; }
     </style>
 </head>
 <body class="text-gray-800 h-screen flex overflow-hidden selection:bg-flora-200">
@@ -49,7 +52,7 @@
     <aside class="w-64 bg-white border-r border-gray-100 flex flex-col z-20 hidden md:flex">
         <div class="h-16 flex items-center px-6 border-b bg-flora-50/50">
             <img src="https://i.postimg.cc/y8CfPCfJ/image.png" alt="Logo" class="w-8 h-8 mr-3 object-contain rounded-full shadow-sm">
-            <h1 class="text-xl font-bold text-flora-800">Annur Florals</h1>
+            <h1 class="text-xl font-bold text-flora-800 tracking-tight">Annur Florals</h1>
         </div>
         <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
             <button onclick="switchView('dashboard')" id="nav-dashboard" class="w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-colors"><i class="fa-solid fa-chart-pie w-6 text-center mr-2"></i> Dashboard</button>
@@ -60,7 +63,7 @@
     </aside>
 
     <!-- Mobile Nav -->
-    <div class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex justify-around p-2 z-20">
+    <div class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex justify-around p-2 z-20 pb-safe">
         <button onclick="switchView('dashboard')" class="flex flex-col items-center p-2 text-gray-500 hover:text-flora-600"><i class="fa-solid fa-chart-pie text-lg mb-1"></i><span class="text-[10px] font-medium">Utama</span></button>
         <button onclick="switchView('inventory')" class="flex flex-col items-center p-2 text-gray-500 hover:text-flora-600"><i class="fa-solid fa-boxes-stacked text-lg mb-1"></i><span class="text-[10px] font-medium">Stok</span></button>
         <button onclick="switchView('resellers')" class="flex flex-col items-center p-2 text-gray-500 hover:text-flora-600"><i class="fa-solid fa-store text-lg mb-1"></i><span class="text-[10px] font-medium">Pengedar</span></button>
@@ -95,7 +98,7 @@
                         <div class="h-64 relative"><canvas id="pieChart"></canvas></div>
                     </div>
                     <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 md:col-span-2">
-                        <h3 class="text-sm font-bold text-gray-700 mb-4 uppercase tracking-wide">Analisis Kewangan (Jualan vs Kos vs Untung)</h3>
+                        <h3 class="text-sm font-bold text-gray-700 mb-4 uppercase tracking-wide">Prestasi Kewangan Jualan</h3>
                         <div class="h-64 relative"><canvas id="financeChart"></canvas></div>
                     </div>
                 </div>
@@ -113,7 +116,7 @@
                 </div>
                 <div class="bg-white rounded-2xl shadow-sm border overflow-hidden"><div class="overflow-x-auto">
                     <table class="w-full text-left min-w-[700px]">
-                        <thead class="bg-gray-50 text-gray-500 text-xs uppercase"><th class="p-4 border-b">Produk</th><th class="p-4 border-b text-center">Stok HQ / Kedai</th><th class="p-4 border-b text-right">Kewangan</th><th class="p-4 border-b text-center">Tindakan</th></thead>
+                        <thead class="bg-gray-50 text-gray-500 text-xs uppercase"><th class="p-4 border-b">Produk</th><th class="p-4 border-b text-center">Stok HQ / Kedai</th><th class="p-4 border-b text-right">Harga Jual (RM)</th><th class="p-4 border-b text-center">Tindakan</th></thead>
                         <tbody id="table-inventory" class="text-sm divide-y divide-gray-50"></tbody>
                     </table>
                 </div></div>
@@ -125,7 +128,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="grid-resellers"></div>
             </div>
 
-            <!-- Transactions (With Date Filter & PDF) -->
+            <!-- Transactions -->
             <div id="view-transactions" class="space-y-6 hidden">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
                     <div><h2 class="text-2xl font-bold">Rekod Transaksi</h2></div>
@@ -144,10 +147,9 @@
                 </div>
                 <div class="bg-white rounded-2xl shadow-sm overflow-hidden" id="tx-table-container">
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left min-w-[650px]"><thead class="bg-gray-50 text-gray-500 text-xs uppercase"><th class="p-4 border-b">Tarikh & Jenis</th><th class="p-4 border-b">Butiran</th><th class="p-4 border-b text-center">Kuantiti</th><th class="p-4 border-b text-right">Nilai (RM)</th><th class="p-4 border-b text-center">Tindakan</th></thead>
+                        <table class="w-full text-left min-w-[700px]"><thead class="bg-gray-50 text-gray-500 text-xs uppercase"><th class="p-4 border-b">Tarikh & Jenis</th><th class="p-4 border-b">Butiran Bunga</th><th class="p-4 border-b text-center">Kuantiti</th><th class="p-4 border-b text-right min-w-[150px]">Harga & Kos (RM)</th><th class="p-4 border-b text-center">Tindakan</th></thead>
                         <tbody id="table-transactions" class="text-sm divide-y divide-gray-50"></tbody></table>
                     </div>
-                    <!-- Pagination Controls -->
                     <div class="p-4 border-t bg-gray-50 flex justify-between items-center text-sm">
                         <button onclick="changeTxPage(-1)" class="px-3 py-1 border bg-white rounded hover:bg-gray-100">Sebelum</button>
                         <span id="tx-page-info" class="text-gray-500 font-medium">Muka 1 / 1</span>
@@ -160,44 +162,70 @@
         </div>
     </main>
 
+    <!-- MODALS OVERLAY -->
     <div id="modal-overlay" class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm z-50 opacity-0 pointer-events-none transition-opacity duration-300"></div>
     <div id="modal-container" class="fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
         
         <!-- Modal: Product Edit/Add -->
         <div id="modal-product" class="hidden modal-card bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col">
-            <!-- (Sama macam sebelum ini) -->
             <div class="p-4 border-b flex justify-between bg-purple-50"><h3 class="font-bold text-purple-800" id="mod-prod-title">Bunga Baru</h3><button onclick="closeModals()"><i class="fa-solid fa-xmark"></i></button></div>
             <div class="p-5 overflow-y-auto space-y-4">
                 <input type="hidden" id="inp-prod-id">
                 <div><label class="block text-sm font-medium mb-1">Nama Bunga</label><input type="text" id="inp-prod-name" class="w-full border p-2 rounded-lg"></div>
                 <div class="grid grid-cols-2 gap-4">
-                    <div><label class="block text-sm font-medium mb-1">Harga Jualan (RM)</label><input type="number" id="inp-prod-price" onkeyup="renderCostUI()" class="w-full border p-2 rounded-lg"></div>
-                    <div><label class="block text-sm font-medium mb-1">Gambar <span id="prod-img-hint" class="text-[10px] text-gray-400"></span></label><input type="file" id="inp-prod-image" accept="image/*" class="w-full text-xs"></div>
+                    <div><label class="block text-sm font-medium mb-1">Harga Jualan (RM)</label><input type="number" id="inp-prod-price" class="w-full border p-2 rounded-lg"></div>
+                    <div><label class="block text-sm font-medium mb-1">Gambar</label><input type="file" id="inp-prod-image" accept="image/*" class="w-full text-xs"></div>
                 </div>
-                <div class="border-t pt-4 mt-2">
-                    <div class="flex justify-between items-center mb-2"><label class="text-sm font-bold text-gray-700">Senarai Kos Tanggungan</label><button onclick="addCostRow()" class="text-xs bg-gray-100 px-2 py-1 rounded">+ Tambah Kos</button></div>
+                <div class="border-t pt-4 mt-2 bg-gray-50 -mx-5 px-5 pb-2">
+                    <div class="flex justify-between items-center mb-2"><label class="text-sm font-bold text-gray-700">Senarai Pilihan Kos (Opsional)</label><button onclick="addCostRow()" class="text-xs bg-white border border-gray-300 px-2 py-1 rounded shadow-sm">+ Tambah Kos</button></div>
                     <div id="cost-list-container" class="space-y-2 mb-3"></div>
-                    <div class="bg-purple-50 p-3 rounded-lg flex justify-between items-center"><span class="text-sm font-bold">Untung Bersih Seunit:</span><span id="calc-profit" class="font-bold text-lg text-purple-700">RM 0.00</span></div>
                 </div>
             </div>
             <div class="p-4 border-t flex justify-end gap-2"><button onclick="closeModals()" class="px-4 py-2 bg-gray-100 rounded-lg text-sm">Batal</button><button onclick="saveProduct()" class="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm">Simpan</button></div>
         </div>
 
         <!-- Modal: Hantar Pengedar (Cart) -->
-        <div id="modal-transfer" class="hidden modal-card bg-white rounded-2xl shadow-xl w-full max-w-md flex flex-col">
+        <div id="modal-transfer" class="hidden modal-card bg-white rounded-2xl shadow-xl w-full max-w-md flex flex-col max-h-[90vh]">
             <div class="p-4 border-b flex justify-between bg-orange-50 text-orange-800"><h3 class="font-bold"><i class="fa-solid fa-cart-flatbed"></i> Bakul Hantar ke Kedai</h3><button onclick="closeModals()"><i class="fa-solid fa-xmark"></i></button></div>
-            <div class="p-5 space-y-4">
-                <div><label class="block text-xs font-bold text-gray-500 mb-1 uppercase">Pilih Pengedar</label><select id="trf-res" class="w-full border p-2 rounded font-medium outline-none"></select></div>
-                <div class="p-3 bg-gray-50 border rounded-xl space-y-2">
-                    <label class="block text-xs font-bold text-gray-500 uppercase">Tambah Bunga ke Bakul</label>
-                    <div class="flex flex-col sm:flex-row gap-2"><select id="trf-prod" class="flex-1 border p-2 rounded text-sm"></select><div class="flex gap-2"><input type="number" id="trf-qty" placeholder="Qty" class="w-20 border p-2 rounded text-sm"><button onclick="addTransferItem()" class="bg-orange-100 text-orange-600 px-3 rounded hover:bg-orange-200"><i class="fa-solid fa-plus"></i></button></div></div>
+            <div class="p-5 overflow-y-auto space-y-4">
+                <div><label class="block text-xs font-bold text-gray-500 mb-1 uppercase">Pilih Pengedar Destinasi</label><select id="trf-res" class="w-full border p-2 rounded font-medium outline-none"></select></div>
+                
+                <div class="p-3 bg-gray-50 border rounded-xl space-y-3">
+                    <label class="block text-xs font-bold text-gray-500 uppercase border-b pb-1">Tambah Bunga ke Bakul</label>
+                    <select id="trf-prod" onchange="renderTransferCostsUI()" class="w-full border p-2 rounded text-sm mb-2"></select>
+                    
+                    <div id="trf-costs-container" class="bg-white p-2 border border-orange-100 rounded text-sm hidden"></div>
+
+                    <div class="flex gap-2">
+                        <input type="number" id="trf-qty" placeholder="Kuantiti" class="w-full border p-2 rounded text-sm">
+                        <button onclick="addTransferItem()" class="bg-orange-100 text-orange-600 px-4 rounded hover:bg-orange-200 font-bold w-24">Tambah</button>
+                    </div>
                 </div>
+                
                 <div>
-                    <div class="flex justify-between items-center mb-1"><label class="text-xs font-bold text-gray-500 uppercase">Senarai Hantar</label><span id="cart-count" class="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full font-bold">0 Item</span></div>
+                    <div class="flex justify-between items-center mb-1"><label class="text-xs font-bold text-gray-500 uppercase">Senarai Dalam Bakul</label><span id="cart-count" class="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full font-bold">0 Item</span></div>
                     <div id="trf-cart-container" class="space-y-2 max-h-40 overflow-y-auto pr-1"></div>
                 </div>
             </div>
             <div class="p-4 border-t flex justify-end gap-2 bg-gray-50 rounded-b-2xl"><button onclick="closeModals()" class="px-4 py-2 bg-white border rounded text-sm font-medium">Batal</button><button onclick="processBatchTransfer()" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded text-sm font-medium"><i class="fa-solid fa-truck-fast mr-1"></i> Hantar Semua</button></div>
+        </div>
+
+        <!-- Modal: Rekod Jualan -->
+        <div id="modal-sale" class="hidden modal-card bg-white rounded-2xl shadow-xl w-full max-w-md flex flex-col max-h-[90vh]">
+            <div class="p-4 border-b flex justify-between bg-leaf-50 text-leaf-800"><h3 class="font-bold"><i class="fa-solid fa-cash-register"></i> Rekod Jualan</h3><button onclick="closeModals()"><i class="fa-solid fa-xmark"></i></button></div>
+            <div class="p-5 overflow-y-auto space-y-4">
+                <div><label class="block text-xs font-bold text-gray-500 mb-1 uppercase">Pilih Pengedar</label><select id="sal-res" class="w-full border p-2 rounded font-medium outline-none"></select></div>
+                
+                <div class="p-3 bg-gray-50 border rounded-xl space-y-3">
+                    <label class="block text-xs font-bold text-gray-500 uppercase border-b pb-1">Butiran Bunga Terjual</label>
+                    <select id="sal-prod" onchange="renderSaleCostsUI()" class="w-full border p-2 rounded text-sm mb-2"></select>
+                    
+                    <div id="sal-costs-container" class="bg-white p-2 border border-leaf-100 rounded text-sm hidden"></div>
+
+                    <input type="number" id="sal-qty" placeholder="Kuantiti Terjual" class="w-full border p-2 rounded text-sm">
+                </div>
+            </div>
+            <div class="p-4 border-t flex justify-end gap-2 bg-gray-50 rounded-b-2xl"><button onclick="closeModals()" class="px-4 py-2 bg-white border rounded text-sm font-medium">Batal</button><button onclick="processSale()" class="px-4 py-2 bg-leaf-600 text-white rounded text-sm font-medium">Sahkan Jualan</button></div>
         </div>
 
         <!-- Modal: Reseller (Dengan PIC) -->
@@ -208,7 +236,7 @@
                 <input type="text" id="inp-res-name" placeholder="Nama Kedai" class="w-full border p-2 rounded text-sm">
                 <input type="text" id="inp-res-loc" placeholder="Lokasi (Daerah/Negeri)" class="w-full border p-2 rounded text-sm">
                 <div class="border-t pt-3 space-y-2">
-                    <label class="text-xs font-bold text-gray-500 uppercase">Info Pegawai Bertanggungjawab (PIC)</label>
+                    <label class="text-xs font-bold text-gray-500 uppercase">Info Pegawai (PIC)</label>
                     <input type="text" id="inp-res-pic-name" placeholder="Nama PIC" class="w-full border p-2 rounded text-sm">
                     <input type="text" id="inp-res-pic-phone" placeholder="No. Telefon (Cth: 0123456789)" class="w-full border p-2 rounded text-sm">
                 </div>
@@ -222,7 +250,7 @@
             <div class="p-6">
                 <div class="w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4 bg-green-100 text-green-500 text-3xl"><i class="fa-brands fa-whatsapp"></i></div>
                 <h3 class="text-lg font-bold text-gray-800 mb-2">Hantar Resit ke PIC?</h3>
-                <p class="text-sm text-gray-600 mb-4">Sistem telah menjana PDF Resit Penghantaran. Adakah anda ingin hantar salinan ini ke nombor WhatsApp PIC pengedar?</p>
+                <p class="text-sm text-gray-600 mb-4">Sistem telah menjana PDF Resit. Hantar pautan kepada pengedar?</p>
                 <input type="hidden" id="wa-phone">
                 <input type="hidden" id="wa-msg">
             </div>
@@ -233,25 +261,24 @@
         </div>
 
         <div id="modal-restock" class="hidden modal-card bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col"><div class="p-4 border-b flex justify-between bg-flora-50"><h3 class="font-bold">Masuk Stok HQ</h3><button onclick="closeModals()"><i class="fa-solid fa-xmark"></i></button></div><div class="p-5 space-y-4"><select id="rst-prod" class="w-full border p-2 rounded"></select><input type="number" id="rst-qty" placeholder="Kuantiti" class="w-full border p-2 rounded"></div><div class="p-4 border-t flex justify-end gap-2"><button onclick="closeModals()" class="px-4 py-2 bg-gray-100 rounded text-sm">Batal</button><button onclick="processRestock()" class="px-4 py-2 bg-flora-600 text-white rounded text-sm">Sahkan</button></div></div>
-        <div id="modal-sale" class="hidden modal-card bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col"><div class="p-4 border-b flex justify-between bg-leaf-50"><h3 class="font-bold">Rekod Jualan</h3><button onclick="closeModals()"><i class="fa-solid fa-xmark"></i></button></div><div class="p-5 space-y-4"><select id="sal-res" class="w-full border p-2 rounded"></select><select id="sal-prod" class="w-full border p-2 rounded"></select><input type="number" id="sal-qty" placeholder="Kuantiti Jual" class="w-full border p-2 rounded"></div><div class="p-4 border-t flex justify-end gap-2"><button onclick="closeModals()" class="px-4 py-2 bg-gray-100 rounded text-sm">Batal</button><button onclick="processSale()" class="px-4 py-2 bg-leaf-600 text-white rounded text-sm">Sahkan</button></div></div>
-        <div id="modal-edit-tx" class="hidden modal-card bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col"><div class="p-4 border-b flex justify-between bg-gray-100"><h3 class="font-bold">Ubah Transaksi</h3><button onclick="closeModals()"><i class="fa-solid fa-xmark"></i></button></div><div class="p-5 space-y-4"><input type="hidden" id="etx-id"><div class="text-xs text-gray-500 mb-2">Hanya kuantiti dan tarikh boleh diubah. Jika silap produk, sila padam dan rekod baru.</div><input type="datetime-local" id="etx-date" class="w-full border p-2 rounded text-sm"><input type="number" id="etx-qty" placeholder="Kuantiti Baru" class="w-full border p-2 rounded"></div><div class="p-4 border-t flex justify-between gap-2"><button onclick="deleteTx()" class="px-3 py-2 bg-red-100 text-red-600 rounded text-sm font-medium"><i class="fa-solid fa-trash"></i> Padam</button><div class="flex gap-2"><button onclick="closeModals()" class="px-3 py-2 bg-gray-100 rounded text-sm">Batal</button><button onclick="saveEditedTx()" class="px-3 py-2 bg-gray-800 text-white rounded text-sm">Simpan</button></div></div></div>
+        
+        <div id="modal-edit-tx" class="hidden modal-card bg-white rounded-2xl shadow-xl w-full max-w-sm flex flex-col"><div class="p-4 border-b flex justify-between bg-gray-100"><h3 class="font-bold">Ubah Transaksi</h3><button onclick="closeModals()"><i class="fa-solid fa-xmark"></i></button></div><div class="p-5 space-y-4"><input type="hidden" id="etx-id"><div class="text-xs text-gray-500 mb-2">Hanya kuantiti dan tarikh boleh diubah. Jika silap kos, sila padam dan rekod baru.</div><input type="datetime-local" id="etx-date" class="w-full border p-2 rounded text-sm"><input type="number" id="etx-qty" placeholder="Kuantiti Baru" class="w-full border p-2 rounded"></div><div class="p-4 border-t flex justify-between gap-2"><button onclick="deleteTx()" class="px-3 py-2 bg-red-100 text-red-600 rounded text-sm font-medium"><i class="fa-solid fa-trash"></i> Padam</button><div class="flex gap-2"><button onclick="closeModals()" class="px-3 py-2 bg-gray-100 rounded text-sm">Batal</button><button onclick="saveEditedTx()" class="px-3 py-2 bg-gray-800 text-white rounded text-sm">Simpan</button></div></div></div>
+        
         <div id="modal-custom-alert" class="hidden modal-card bg-white rounded-2xl shadow-2xl w-full max-w-sm flex flex-col z-[1000] fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 border border-red-200"><div class="p-4 border-b flex justify-between bg-red-50 text-red-700 rounded-t-2xl"><h3 class="font-bold"><i class="fa-solid fa-circle-exclamation mr-1"></i> Perhatian</h3><button onclick="document.getElementById('modal-custom-alert').classList.add('hidden')"><i class="fa-solid fa-xmark"></i></button></div><div class="p-5"><p id="custom-alert-msg" class="text-sm text-gray-700 font-medium"></p></div><div class="p-4 border-t flex justify-end"><button onclick="document.getElementById('modal-custom-alert').classList.add('hidden')" class="px-4 py-2 bg-gray-800 hover:bg-gray-900 text-white rounded-lg text-sm">Tutup</button></div></div>
     </div>
 
     <script>
-        // --- MASUKKAN WEB APP URL DI SINI ---
-        const API_URL = "https://script.google.com/macros/s/AKfycbyJdIRMO3hqLJsb5fmnXPVtEvDTE-d4ksurZcjAka-7VtRwdrSo3HnPgrtBHYz0OeSlYw/exec"; 
+        // --- MASUKKAN WEB APP URL BAHARU DI SINI ---
+        const API_URL = "https://script.google.com/macros/s/AKfycbyw_xnyMrF02-QJtMmwiLyLwZURoJ7yEdzJSw7nC3CKximUvUIMLWdR2uhvAl5KgQOIkQ/exec"; 
 
         let state = { products: [], resellers: [], inventory: {}, transactions: [] };
         let currentView = 'dashboard';
         let activeProductCosts = [];
         let transferCart = [];
         
-        // PWA Manifest Inline Injection
         const manifest = { "name": "Annur Florals", "short_name": "Annur Florals", "start_url": ".", "display": "standalone", "background_color": "#f8fafc", "theme_color": "#db2777", "icons": [{"src": "https://i.postimg.cc/y8CfPCfJ/image.png", "sizes": "512x512", "type": "image/png"}] };
         document.getElementById('manifest-link').href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type: 'application/json'}));
 
-        // Pagination State
         let txCurrentPage = 1;
         const txItemsPerPage = 10;
 
@@ -262,7 +289,10 @@
             try {
                 const res = await fetch(API_URL);
                 const data = await res.json();
-                if(data.status === 'success') { state = data.data; refreshCurrentView(); }
+                if(data.status === 'success') { 
+                    state = data.data;
+                    switchView('dashboard'); // SET DEFAULT VIEW TO DASHBOARD
+                }
             } catch(e) { console.log(e); showCustomAlert("Ralat Server: Sila semak Apps Script URL."); } 
             finally { hideLoader(); }
         }
@@ -297,18 +327,21 @@
         }
 
         function renderDashboard() {
-            let hq=0, res=0, sold=0, prof=0;
+            let hq=0, res=0, sold=0, netProfit=0;
             for(const [k, v] of Object.entries(state.inventory)) { if(k.endsWith('_hq')) hq+=v; else res+=v; }
+            
             state.transactions.filter(t=>t.type==='SALE').forEach(t => { 
                 sold += t.qty; 
-                const p = state.products.find(x => x.id === t.productId);
-                if(p) {
-                    const cost = (p.costs||[]).reduce((s,c)=>s+parseFloat(c.amount||0), 0);
-                    prof += (parseFloat(t.price||0) - cost) * t.qty;
+                let hargaJualan = parseFloat(t.price || 0);
+                let kosDipilih = 0;
+                if(t.selected_costs && t.selected_costs.length > 0) {
+                    kosDipilih = t.selected_costs.reduce((sum, c) => sum + parseFloat(c.amount), 0);
                 }
+                netProfit += ((hargaJualan - kosDipilih) * t.qty);
             });
+            
             document.getElementById('kpi-hq').innerText = hq; document.getElementById('kpi-reseller').innerText = res;
-            document.getElementById('kpi-sold').innerText = sold; document.getElementById('kpi-profit').innerText = prof.toFixed(2);
+            document.getElementById('kpi-sold').innerText = sold; document.getElementById('kpi-profit').innerText = netProfit.toFixed(2);
             renderChart();
         }
 
@@ -326,10 +359,16 @@
 
             let rev=0, cost=0, prof=0;
             salesTx.forEach(t => {
-                const p = state.products.find(x => x.id === t.productId);
-                if(p) { const c = (p.costs||[]).reduce((s,c)=>s+parseFloat(c.amount||0), 0); rev += (parseFloat(t.price||0) * t.qty); cost += (c * t.qty); prof += ((parseFloat(t.price||0) - c) * t.qty); }
+                let jualanKasar = (parseFloat(t.price||0) * t.qty);
+                rev += jualanKasar; 
+                let cstPerUnit = 0;
+                if(t.selected_costs && t.selected_costs.length > 0) {
+                    cstPerUnit = t.selected_costs.reduce((s,c)=>s+parseFloat(c.amount||0), 0);
+                }
+                cost += (cstPerUnit * t.qty); 
             });
-            charts.finance = new Chart(document.getElementById('financeChart'), { type: 'bar', data: { labels: ['Kewangan Keseluruhan'], datasets: [{ label: 'Jualan (RM)', data: [rev], backgroundColor: '#3b82f6' }, { label: 'Kos (RM)', data: [cost], backgroundColor: '#ef4444' }, { label: 'Untung (RM)', data: [prof], backgroundColor: '#10b981' }] }, options: { responsive: true, maintainAspectRatio: false } });
+            prof = rev - cost;
+            charts.finance = new Chart(document.getElementById('financeChart'), { type: 'bar', data: { labels: ['Kewangan Keseluruhan'], datasets: [{ label: 'Jualan Kasar (RM)', data: [rev], backgroundColor: '#3b82f6' }, { label: 'Kos Terlibat (RM)', data: [cost], backgroundColor: '#ef4444' }, { label: 'Untung Bersih (RM)', data: [prof], backgroundColor: '#10b981' }] }, options: { responsive: true, maintainAspectRatio: false } });
         }
 
         function renderInventory() {
@@ -337,10 +376,9 @@
             state.products.forEach(p => {
                 const hq = state.inventory[`${p.id}_hq`]||0;
                 let res = 0; state.resellers.forEach(r => res += (state.inventory[`${p.id}_${r.id}`]||0));
-                const cst = (p.costs||[]).reduce((s,c)=>s+parseFloat(c.amount||0), 0);
                 const img = p.image_url ? `<img src="${p.image_url}" class="w-10 h-10 object-cover rounded shadow-sm">` : `<div class="w-10 h-10 bg-gray-100 rounded flex items-center justify-center"><i class="fa-solid fa-leaf text-gray-300"></i></div>`;
                 
-                tbody.innerHTML += `<tr class="hover:bg-gray-50"><td class="p-3 border-b"><div class="flex items-center gap-3">${img}<div><div class="font-bold">${p.name}</div><div class="text-xs text-gray-400">ID: ${p.id}</div></div></div></td><td class="p-3 border-b text-center"><span class="bg-flora-100 text-flora-700 px-2 py-1 rounded text-xs font-bold mr-1">HQ: ${hq}</span><span class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold">Kedai: ${res}</span></td><td class="p-3 border-b text-right text-xs space-y-1"><div class="text-gray-500">Jual: RM${parseFloat(p.price||0).toFixed(2)}</div><div class="text-red-400">Kos: -RM${cst.toFixed(2)}</div><div class="font-bold text-green-600 border-t pt-1">Untung: RM${(parseFloat(p.price||0)-cst).toFixed(2)}</div></td><td class="p-3 border-b text-center"><button onclick="openProductModal('${p.id}')" class="text-purple-600 hover:bg-purple-50 p-2 rounded"><i class="fa-solid fa-pen-to-square"></i></button></td></tr>`;
+                tbody.innerHTML += `<tr class="hover:bg-gray-50"><td class="p-3 border-b"><div class="flex items-center gap-3">${img}<div><div class="font-bold text-sm">${p.name}</div><div class="text-[10px] text-gray-400">ID: ${p.id}</div></div></div></td><td class="p-3 border-b text-center"><span class="bg-flora-100 text-flora-700 px-2 py-1 rounded text-xs font-bold mr-1">HQ: ${hq}</span><span class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold">Kedai: ${res}</span></td><td class="p-3 border-b text-right font-medium text-gray-800">RM ${parseFloat(p.price||0).toFixed(2)}</td><td class="p-3 border-b text-center"><button onclick="openProductModal('${p.id}')" class="text-purple-600 hover:bg-purple-50 p-2 rounded"><i class="fa-solid fa-pen-to-square"></i></button></td></tr>`;
             });
         }
 
@@ -355,7 +393,6 @@
         function renderTransactions() {
             const tbody = document.getElementById('table-transactions'); tbody.innerHTML = '';
             
-            // Filter by Date
             const sDate = document.getElementById('filter-date-start').value;
             const eDate = document.getElementById('filter-date-end').value;
             
@@ -365,7 +402,6 @@
             
             filteredTx.sort((a,b)=>new Date(b.date)-new Date(a.date));
 
-            // Pagination
             const totalPages = Math.ceil(filteredTx.length / txItemsPerPage) || 1;
             if(txCurrentPage > totalPages) txCurrentPage = totalPages;
             if(txCurrentPage < 1) txCurrentPage = 1;
@@ -382,32 +418,110 @@
                 const rFrom = state.resellers.find(x=>x.id===t.from) || {name: 'Kedai Dipadam'};
                 const rTo = state.resellers.find(x=>x.id===t.to) || {name: 'Kedai Dipadam'};
                 
-                let badge='', desc='', val='-';
-                if(t.type==='RESTOCK_HQ') { badge='<span class="bg-flora-100 text-flora-700 px-2 rounded text-[10px]">MASUK STOK</span>'; desc=`HQ siap buat ${p.name}`; }
+                let badge='', desc='', kewanganHtml='-';
+                
+                if(t.type==='RESTOCK_HQ') { 
+                    badge='<span class="bg-flora-100 text-flora-700 px-2 rounded text-[10px] font-bold">MASUK STOK</span>'; 
+                    desc=`HQ hasilkan <span class="font-medium">${p.name}</span>`; 
+                }
                 else if(t.type==='TRANSFER') { 
-                    badge='<span class="bg-orange-100 text-orange-700 px-2 rounded text-[10px]">HANTAR</span>'; 
-                    let resitLink = t.receipt_url ? ` <a href="${t.receipt_url}" target="_blank" class="text-blue-500 hover:underline"><i class="fa-solid fa-file-pdf"></i> Resit</a>` : '';
-                    desc=`Pindah ${p.name} ke ${rTo.name}${resitLink}`; 
+                    badge='<span class="bg-orange-100 text-orange-700 px-2 rounded text-[10px] font-bold">HANTAR</span>'; 
+                    let resitLink = t.receipt_url ? ` <a href="${t.receipt_url}" target="_blank" class="text-blue-500 hover:underline block mt-1 text-[10px]"><i class="fa-solid fa-file-pdf"></i> Lihat Resit</a>` : '';
+                    desc=`Hantar <span class="font-medium">${p.name}</span> ke ${rTo.name}${resitLink}`; 
+                    
+                    let costList = '<span class="text-[10px] text-gray-400">Tiada kos dipilih</span>';
+                    if (t.selected_costs && t.selected_costs.length > 0) {
+                        costList = t.selected_costs.map(c => `<div>- ${c.name} (RM${parseFloat(c.amount).toFixed(2)})</div>`).join('');
+                    }
+                    kewanganHtml = `<div class="text-xs text-gray-700 font-medium border-b border-gray-100 pb-1 mb-1">Harga Semasa Hantar: RM ${(parseFloat(t.price || p.price) * t.qty).toFixed(2)}</div><div class="text-[10px] text-red-500 leading-tight">Kos Terlibat:<br>${costList}</div>`;
                 }
                 else { 
-                    badge='<span class="bg-leaf-100 text-leaf-700 px-2 rounded text-[10px]">JUALAN</span>'; 
-                    desc=`Terjual ${p.name} di ${rFrom.name}`; 
-                    val = `+RM${(parseFloat(t.price || p.price) * t.qty).toFixed(2)}`;
+                    badge='<span class="bg-leaf-100 text-leaf-700 px-2 rounded text-[10px] font-bold">JUALAN</span>'; 
+                    desc=`Terjual <span class="font-medium">${p.name}</span> di ${rFrom.name}`; 
+                    
+                    let jualanKasar = (parseFloat(t.price || p.price) * t.qty);
+                    let tolakKos = 0;
+                    let costList = '<span class="text-gray-400">Tiada</span>';
+                    
+                    if (t.selected_costs && t.selected_costs.length > 0) {
+                        tolakKos = t.selected_costs.reduce((s,c)=>s+parseFloat(c.amount), 0) * t.qty;
+                        costList = t.selected_costs.map(c => `- ${c.name}`).join('<br>');
+                    }
+                    
+                    kewanganHtml = `
+                        <div class="text-xs space-y-0.5">
+                            <div class="flex justify-between text-gray-600"><span>Jualan:</span><span>RM ${jualanKasar.toFixed(2)}</span></div>
+                            <div class="flex justify-between text-red-400"><span>Kos (${costList}):</span><span>- RM ${tolakKos.toFixed(2)}</span></div>
+                            <div class="flex justify-between text-green-600 font-bold border-t border-gray-100 pt-0.5 mt-0.5"><span>Untung Bersih:</span><span>RM ${(jualanKasar - tolakKos).toFixed(2)}</span></div>
+                        </div>`;
                 }
                 
-                tbody.innerHTML += `<tr class="hover:bg-gray-50"><td class="p-3 border-b text-xs"><div class="text-gray-400 mb-1">${new Date(t.date).toLocaleDateString('ms-MY', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'})}</div>${badge}</td><td class="p-3 border-b text-sm">${desc}</td><td class="p-3 border-b text-center font-bold">${t.qty}</td><td class="p-3 border-b text-right font-medium ${t.type==='SALE'?'text-green-600':''}">${val}</td><td class="p-3 border-b text-center"><button onclick="openEditTx('${t.id}')" class="text-gray-400 hover:text-gray-700 p-2"><i class="fa-solid fa-pen"></i></button></td></tr>`;
+                tbody.innerHTML += `<tr class="hover:bg-gray-50"><td class="p-3 border-b"><div class="text-[10px] text-gray-400 mb-1">${new Date(t.date).toLocaleDateString('ms-MY', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'})}</div>${badge}</td><td class="p-3 border-b text-sm">${desc}</td><td class="p-3 border-b text-center font-bold">${t.qty}</td><td class="p-3 border-b">${kewanganHtml}</td><td class="p-3 border-b text-center"><button onclick="openEditTx('${t.id}')" class="text-gray-400 hover:text-gray-700 p-2"><i class="fa-solid fa-pen"></i></button></td></tr>`;
             });
         }
 
         function changeTxPage(dir) { txCurrentPage += dir; renderTransactions(); }
 
+        function renderTransferCostsUI() {
+            const prodId = document.getElementById('trf-prod').value;
+            const container = document.getElementById('trf-costs-container');
+            container.innerHTML = '';
+            
+            if(!prodId) { container.classList.add('hidden'); return; }
+            
+            const p = state.products.find(x => x.id === prodId);
+            container.classList.remove('hidden');
+            
+            if(p.costs && p.costs.length > 0) {
+                container.innerHTML = '<div class="text-xs font-bold text-gray-600 mb-2 border-b pb-1">Tandakan Kos Terlibat:</div>';
+                p.costs.forEach((c, idx) => {
+                    container.innerHTML += `<label class="flex items-center gap-2 mb-1.5 cursor-pointer hover:bg-orange-50 p-1 rounded transition-colors"><input type="checkbox" class="custom-cb trf-cost-cb" value="${idx}"> <span class="text-sm font-medium text-gray-700">${c.name} <span class="text-orange-600">(RM${parseFloat(c.amount).toFixed(2)})</span></span></label>`;
+                });
+            } else {
+                container.innerHTML = '<span class="text-xs text-gray-400 italic">Tiada pilihan kos untuk bunga ini. Anda boleh set di tab Inventori.</span>';
+            }
+        }
+
+        function renderSaleCostsUI() {
+            const prodId = document.getElementById('sal-prod').value;
+            const container = document.getElementById('sal-costs-container');
+            container.innerHTML = '';
+            
+            if(!prodId) { container.classList.add('hidden'); return; }
+            
+            const p = state.products.find(x => x.id === prodId);
+            container.classList.remove('hidden');
+            
+            if(p.costs && p.costs.length > 0) {
+                container.innerHTML = '<div class="text-xs font-bold text-gray-600 mb-2 border-b pb-1">Tandakan Kos Tolakan Jualan:</div>';
+                p.costs.forEach((c, idx) => {
+                    container.innerHTML += `<label class="flex items-center gap-2 mb-1.5 cursor-pointer hover:bg-leaf-50 p-1 rounded transition-colors"><input type="checkbox" class="custom-cb sal-cost-cb" value="${idx}"> <span class="text-sm font-medium text-gray-700">${c.name} <span class="text-red-500">(-RM${parseFloat(c.amount).toFixed(2)})</span></span></label>`;
+                });
+            } else {
+                container.innerHTML = '<span class="text-xs text-gray-400 italic">Tiada pilihan kos. Untung bersih akan sama dengan Harga Jualan.</span>';
+            }
+        }
+
         function addTransferItem() {
             const prodId = document.getElementById('trf-prod').value, qty = parseInt(document.getElementById('trf-qty').value);
             if(!prodId || isNaN(qty) || qty <= 0) return showCustomAlert("Sila pilih bunga dan kuantiti sah.");
+            
+            const p = state.products.find(x => x.id === prodId);
             const hqStock = state.inventory[`${prodId}_hq`] || 0;
             let qtyInCart = 0; transferCart.forEach(i => { if(i.productId === prodId) qtyInCart += i.qty; });
-            if((qty + qtyInCart) > hqStock) return showCustomAlert(`Gagal Tambah: Stok di HQ tidak mencukupi.\nBaki Semasa: ${hqStock}`);
-            transferCart.push({ productId: prodId, qty: qty }); document.getElementById('trf-qty').value = '';
+            
+            if((qty + qtyInCart) > hqStock) return showCustomAlert(`Gagal Tambah: Stok di HQ tidak mencukupi.\nBaki Semasa di HQ: ${hqStock}`);
+            
+            const selectedCosts = [];
+            document.querySelectorAll('.trf-cost-cb:checked').forEach(cb => {
+                selectedCosts.push(p.costs[parseInt(cb.value)]);
+            });
+
+            transferCart.push({ productId: prodId, qty: qty, price: p.price, selectedCosts: selectedCosts }); 
+            document.getElementById('trf-qty').value = '';
+            
+            document.querySelectorAll('.trf-cost-cb').forEach(cb => cb.checked = false);
+            
             renderTransferCartUI();
         }
 
@@ -416,7 +530,13 @@
             document.getElementById('cart-count').innerText = `${transferCart.length} Item`;
             transferCart.forEach((item, idx) => {
                 const p = state.products.find(x => x.id === item.productId);
-                container.innerHTML += `<div class="flex justify-between items-center bg-white p-2 border rounded-lg text-sm shadow-sm"><div class="flex flex-col"><span class="font-bold text-gray-700">${p.name}</span><span class="text-xs text-orange-600 font-medium">Kuantiti Hantar: ${item.qty}</span></div><button onclick="transferCart.splice(${idx}, 1); renderTransferCartUI();" class="text-red-400 p-2 bg-red-50 rounded"><i class="fa-solid fa-trash"></i></button></div>`;
+                
+                let costLabels = '';
+                if(item.selectedCosts && item.selectedCosts.length > 0) {
+                    costLabels = '<div class="mt-1 flex gap-1 flex-wrap">' + item.selectedCosts.map(c => `<span class="bg-gray-100 text-gray-600 text-[9px] px-1.5 py-0.5 rounded border border-gray-200">${c.name}</span>`).join('') + '</div>';
+                }
+                
+                container.innerHTML += `<div class="flex justify-between items-center bg-white p-2 border rounded-lg shadow-sm"><div class="flex flex-col"><span class="font-bold text-gray-700 text-sm">${p.name}</span><span class="text-[10px] text-orange-600 font-bold uppercase tracking-wider">Kuantiti Hantar: ${item.qty}</span>${costLabels}</div><button onclick="transferCart.splice(${idx}, 1); renderTransferCartUI();" class="text-red-400 p-2 bg-red-50 rounded hover:bg-red-100"><i class="fa-solid fa-trash"></i></button></div>`;
             });
         }
 
@@ -429,7 +549,9 @@
 
             const txArray = transferCart.map(item => ({
                 id: 't' + Math.random().toString(36).substr(2, 8), date: new Date().toISOString(), type: 'TRANSFER',
-                productId: item.productId, from: 'hq', to: resId, qty: item.qty, price: 0, productName: state.products.find(x => x.id === item.productId).name
+                productId: item.productId, from: 'hq', to: resId, qty: item.qty, price: item.price, 
+                productName: state.products.find(x => x.id === item.productId).name,
+                selectedCosts: item.selectedCosts
             }));
 
             const res = await postData('addTransactionBatch', { transactions: txArray, resellerName: reseller.name }, "Menghantar stok & Menjana Resit PDF...");
@@ -437,7 +559,6 @@
                 await fetchData(); 
                 closeModals(); 
                 
-                // Urus prompt WhatsApp PIC jika ada link resit
                 if(reseller.pic_phone && res.receiptUrl) {
                     let phone = reseller.pic_phone.replace(/\D/g, '');
                     if(phone.startsWith('0')) phone = '60' + phone.substring(1);
@@ -446,9 +567,28 @@
                     
                     document.getElementById('wa-phone').value = phone;
                     document.getElementById('wa-msg').value = msg;
-                    setTimeout(() => { openModal('modal-whatsapp'); }, 500); // delay sikit lepas tutup modal lama
+                    setTimeout(() => { openModal('modal-whatsapp'); }, 500); 
                 }
             }
+        }
+
+        async function processSale() {
+            const pId=document.getElementById('sal-prod').value, rId=document.getElementById('sal-res').value, q=parseInt(document.getElementById('sal-qty').value); 
+            if(!pId || !rId || isNaN(q)||q<=0) return showCustomAlert("Sila isi borang dengan lengkap."); 
+            
+            const kStock=state.inventory[`${pId}_${rId}`]||0; 
+            if(q>kStock) return showCustomAlert(`Gagal Jual: Stok di kedai ini hanya berbaki ${kStock} unit.`); 
+            
+            const p = state.products.find(x => x.id === pId);
+            
+            const selectedCosts = [];
+            document.querySelectorAll('.sal-cost-cb:checked').forEach(cb => {
+                selectedCosts.push(p.costs[parseInt(cb.value)]);
+            });
+
+            const tx = { id:'t'+Math.random().toString(36).substr(2,8), date:new Date().toISOString(), type:'SALE', productId:pId, from:rId, to:'customer', qty:q, price: p.price, selectedCosts: selectedCosts };
+            const res = await postData('addTransaction', { transaction: tx }, "Merekod Jualan..."); 
+            if(res) { await fetchData(); closeModals(); }
         }
 
         function openWhatsApp() {
@@ -469,9 +609,8 @@
         }
         function addCostRow() { activeProductCosts.push({name: '', amount: 0}); renderCostUI(); }
         function renderCostUI() {
-            const c = document.getElementById('cost-list-container'); c.innerHTML = ''; let t = 0;
-            activeProductCosts.forEach((x, i) => { t += parseFloat(x.amount || 0); c.innerHTML += `<div class="flex gap-2 items-center"><input type="text" placeholder="Nama Kos" value="${x.name}" onchange="activeProductCosts[${i}].name=this.value" class="w-full border p-1.5 rounded text-sm"><input type="number" placeholder="RM" value="${x.amount}" onchange="activeProductCosts[${i}].amount=this.value; renderCostUI()" class="w-24 border p-1.5 rounded text-sm"><button onclick="activeProductCosts.splice(${i},1); renderCostUI()" class="text-red-500 px-2"><i class="fa-solid fa-minus-circle"></i></button></div>`; });
-            const p = parseFloat(document.getElementById('inp-prod-price').value || 0); document.getElementById('calc-profit').innerText = `RM ${(p - t).toFixed(2)}`;
+            const c = document.getElementById('cost-list-container'); c.innerHTML = '';
+            activeProductCosts.forEach((x, i) => { c.innerHTML += `<div class="flex gap-2 items-center"><input type="text" placeholder="Cth: Komisen Kedai" value="${x.name}" onchange="activeProductCosts[${i}].name=this.value" class="w-full border p-1.5 rounded text-sm"><input type="number" placeholder="RM" value="${x.amount}" onchange="activeProductCosts[${i}].amount=this.value; renderCostUI()" class="w-24 border p-1.5 rounded text-sm"><button onclick="activeProductCosts.splice(${i},1); renderCostUI()" class="text-red-500 px-2"><i class="fa-solid fa-minus-circle"></i></button></div>`; });
         }
         async function saveProduct() {
             const id = document.getElementById('inp-prod-id').value, name = document.getElementById('inp-prod-name').value, price = parseFloat(document.getElementById('inp-prod-price').value), file = document.getElementById('inp-prod-image').files[0];
@@ -483,23 +622,33 @@
         }
 
         function openActionModal(id) {
-            let pOpt='<option value="">-- Bunga --</option>', rOpt='<option value="">-- Pengedar --</option>';
-            if(id === 'modal-transfer') { transferCart = []; renderTransferCartUI(); state.products.forEach(p => pOpt += `<option value="${p.id}">${p.name} (Baki HQ: ${state.inventory[p.id+'_hq']||0})</option>`); state.resellers.filter(r=>r.status!=='Tidak Aktif').forEach(r=>rOpt+=`<option value="${r.id}">${r.name}</option>`); document.getElementById('trf-prod').innerHTML = pOpt; document.getElementById('trf-res').innerHTML = rOpt; } 
-            else { state.products.forEach(p=>pOpt+=`<option value="${p.id}">${p.name}</option>`); state.resellers.filter(r=>r.status!=='Tidak Aktif').forEach(r=>rOpt+=`<option value="${r.id}">${r.name}</option>`); }
+            let pOpt='<option value="">-- Pilih Bunga --</option>', rOpt='<option value="">-- Pengedar --</option>';
+            if(id === 'modal-transfer') { 
+                transferCart = []; renderTransferCartUI(); document.getElementById('trf-costs-container').innerHTML = '';
+                state.products.forEach(p => pOpt += `<option value="${p.id}">${p.name} (Baki HQ: ${state.inventory[p.id+'_hq']||0})</option>`); 
+                state.resellers.filter(r=>r.status!=='Tidak Aktif').forEach(r=>rOpt+=`<option value="${r.id}">${r.name}</option>`); 
+                document.getElementById('trf-prod').innerHTML = pOpt; document.getElementById('trf-res').innerHTML = rOpt; 
+            } 
+            else { 
+                state.products.forEach(p=>pOpt+=`<option value="${p.id}">${p.name}</option>`); 
+                state.resellers.filter(r=>r.status!=='Tidak Aktif').forEach(r=>rOpt+=`<option value="${r.id}">${r.name}</option>`); 
+            }
             if(document.getElementById('rst-prod')) document.getElementById('rst-prod').innerHTML=pOpt;
-            if(document.getElementById('sal-prod')) { document.getElementById('sal-prod').innerHTML=pOpt; document.getElementById('sal-res').innerHTML=rOpt; }
+            if(document.getElementById('sal-prod')) { 
+                document.getElementById('sal-costs-container').innerHTML = '';
+                document.getElementById('sal-prod').innerHTML=pOpt; 
+                document.getElementById('sal-res').innerHTML=rOpt; 
+            }
             openModal(id);
         }
 
-        async function processTx(type, prod, from, to, qty) {
-            if(!prod || !qty || isNaN(qty)) return showCustomAlert("Borang tidak lengkap.");
-            const p = state.products.find(x=>x.id===prod);
-            const tx = { id:'t'+Math.random().toString(36).substr(2,8), date:new Date().toISOString(), type:type, productId:prod, from:from, to:to, qty:qty, price: p.price };
-            const res = await postData('addTransaction', { transaction: tx }, "Merekod Transaksi..."); if(res) { fetchData(); closeModals(); }
+        async function processRestock(){ 
+            const q = parseInt(document.getElementById('rst-qty').value); if(isNaN(q) || q<=0) return; 
+            const p = state.products.find(x=>x.id===document.getElementById('rst-prod').value);
+            const tx = { id:'t'+Math.random().toString(36).substr(2,8), date:new Date().toISOString(), type:'RESTOCK_HQ', productId:p.id, from:null, to:'hq', qty:q, price: p.price, selectedCosts: [] };
+            const res = await postData('addTransaction', { transaction: tx }, "Masuk Stok HQ..."); if(res) { await fetchData(); closeModals(); }
         }
-        function processRestock(){ const q = parseInt(document.getElementById('rst-qty').value); if(isNaN(q) || q<=0) return; processTx('RESTOCK_HQ', document.getElementById('rst-prod').value, null, 'hq', q); }
-        function processSale(){ const p=document.getElementById('sal-prod').value, r=document.getElementById('sal-res').value, q=parseInt(document.getElementById('sal-qty').value); if(!p || !r || isNaN(q)||q<=0) return; const kStock=state.inventory[`${p}_${r}`]||0; if(q>kStock) return showCustomAlert(`Stok di kedai ini hanya ada ${kStock} unit.`); processTx('SALE', p, r, 'customer', q); }
-
+        
         function openResellerModal(id=null) {
             document.querySelectorAll('#modal-reseller input').forEach(i=>i.value='');
             if(id){ const r = state.resellers.find(x=>x.id===id); document.getElementById('mod-res-title').innerText="Edit Pengedar"; document.getElementById('inp-res-id').value=r.id; document.getElementById('inp-res-name').value=r.name; document.getElementById('inp-res-loc').value=r.location; document.getElementById('inp-res-pic-name').value=r.pic_name||''; document.getElementById('inp-res-pic-phone').value=r.pic_phone||''; document.getElementById('inp-res-stat').value=r.status;
@@ -528,12 +677,9 @@
             const el = document.getElementById('tx-table-container');
             const opt = { margin: 1, filename: 'Laporan_Transaksi.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' } };
             
-            // Buat salinan sementara buang button pagination
             const clone = el.cloneNode(true);
             const controls = clone.querySelector('div.p-4.border-t');
             if(controls) clone.removeChild(controls);
-            
-            // Remove Action column in clone
             const rows = clone.querySelectorAll('tr');
             rows.forEach(r => { if(r.lastElementChild) r.removeChild(r.lastElementChild); });
 
